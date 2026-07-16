@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { ProjectsController } from './projects.controller';
+import { ProjectsService } from './projects.service';
+import { JobsModule } from '../jobs/jobs.module';
+
+@Module({
+  imports: [JobsModule],
+  controllers: [ProjectsController],
+  providers: [ProjectsService],
+})
+export class ProjectsModule {}

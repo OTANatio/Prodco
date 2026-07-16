@@ -1,0 +1,81 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ProjectStatus {
+  PENDING
+  ANALYZING
+  COLORING
+  EDITING
+  EXPORTING
+  COMPLETED
+  FAILED
+}
+
+enum JobStep {
+  ANALYSIS
+  COLORING
+  CLEANUP
+  EXPORT
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model Project {
+  id                String              @id @default(uuid())
+  name              String
+  prompt            String
+  cameraProfile     String?             @default("Unknown")
+  status            ProjectStatus       @default(PENDING)
+  videoPath         String?             // Path to uploaded raw footage
+  outputPath        String?             // Path to final exported footage
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  
+  directions        CreativeDirection[]
+  luts              LutPreset[]
+  jobs              Job[]
+}
+
+model CreativeDirection {
+  id                 String   @id @default(uuid())
+  projectId          String
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title              String   // e.g., "Warm Cinematic Vlog"
+  description        String   // Detailed creative reasoning
+  mood               String   // e.g., "Cinematic, Warm, Vintage"
+  promptInterpretation String  // How AI translated user prompt for this direction
+  lutPresetId        String?
+  createdAt          DateTime @default(now())
+}
+
+model LutPreset {
+  id         String   @id @default(uuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name       String
+  cubePath   String   // Path to generated .cube file
+  createdAt  DateTime @default(now())
+}
+
+model Job {
+  id         String    @id @default(uuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  step       JobStep
+  status     JobStatus @default(QUEUED)
+  logContent String?   @db.Text
+  error      String?   @db.Text
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
